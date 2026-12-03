@@ -395,13 +395,6 @@ static void stm32_rng_cleanup(struct hwrng *rng)
 	priv->init_done = false;
 }
 
-static int stm32_rng_remove(struct platform_device *ofdev)
-{
-	pm_runtime_disable(&ofdev->dev);
-
-	return 0;
-}
-
 static int __maybe_unused stm32_rng_runtime_suspend(struct device *dev)
 {
 	struct stm32_rng_private *priv = dev_get_drvdata(dev);
@@ -668,15 +661,11 @@ static int stm32_rng_probe(struct platform_device *ofdev)
 
 	pm_runtime_set_autosuspend_delay(dev, 100);
 	pm_runtime_use_autosuspend(dev);
-	pm_runtime_enable(dev);
+	ret = devm_pm_runtime_enable(dev);
+	if (ret)
+		return ret;
 
-	ret = devm_hwrng_register(dev, &priv->rng);
-	if (ret) {
-		pm_runtime_disable(dev);
-		pm_runtime_set_suspended(dev);
-	}
-
-	return ret;
+	return devm_hwrng_register(dev, &priv->rng);
 }
 
 static struct platform_driver stm32_rng_driver = {
@@ -686,7 +675,6 @@ static struct platform_driver stm32_rng_driver = {
 		.of_match_table = stm32_rng_match,
 	},
 	.probe = stm32_rng_probe,
-	.remove = stm32_rng_remove,
 };
 
 module_platform_driver(stm32_rng_driver);

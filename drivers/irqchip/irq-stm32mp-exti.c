@@ -30,7 +30,7 @@
 /* to receive bank_ioport_nr from GPIO in struct irq_fwspec::param[1] */
 #define STM32MP_GPIO_BANK_MASK		GENMASK(23, 16)
 
-#define HWSPNLCK_TIMEOUT		1000 /* usec */
+#define HWSPNLCK_TIMEOUT_MS		1
 
 #define EXTI_CR(n)			(0x060 + ((n) / 4) * 4)
 #define EXTI_CR_SHIFT(n)		(((n) % 4) * 8)
@@ -409,7 +409,7 @@ static int stm32mp_exti_set_type(struct irq_data *d, unsigned int type)
 	raw_spin_lock(&chip_data->rlock);
 
 	if (hwlock) {
-		err = hwspin_lock_timeout_in_atomic(hwlock, HWSPNLCK_TIMEOUT);
+		err = hwspin_lock_timeout_in_atomic(hwlock, HWSPNLCK_TIMEOUT_MS);
 		if (err) {
 			pr_err("%s can't get hwspinlock (%d)\n", __func__, err);
 			goto unlock;
@@ -639,7 +639,7 @@ static int stm32mp_exti_gpio_bank_alloc(struct irq_domain *dm, struct irq_fwspec
 	raw_spin_lock(&host_data->gpio_mux_lock);
 
 	if (hwlock) {
-		ret = hwspin_lock_timeout_in_atomic(hwlock, HWSPNLCK_TIMEOUT);
+		ret = hwspin_lock_timeout_in_atomic(hwlock, HWSPNLCK_TIMEOUT_MS);
 		if (ret) {
 			pr_err("%s can't get hwspinlock (%d)\n", __func__, ret);
 			raw_spin_unlock(&host_data->gpio_mux_lock);
